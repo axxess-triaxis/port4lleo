@@ -1,0 +1,64 @@
+name: App crons (replaces Vercel crons)
+
+# AXXESS Suite plan, step R11. vercel.json's two crons stop running once the app leaves Vercel, and
+# Render cron jobs are paid, so GitHub Actions calls the same routes on the same schedule. The
+# handlers are unchanged: src/lib/cron.ts checks `Authorization: Bearer $CRON_SECRET`.
+#
+# OFF until the cutover: the schedule does nothing unless the repo variable APP_CRONS_ENABLED is
+# "true". Turn it on only once the app serves from Render and the Vercel crons cannot fire.
+# Needs: repo variable APP_CRONS_BASE_URL (https, no trailing slash) and repo secret CRON_SECRET.
+
+on:
+  schedule:
+    - cron: "0 3 * * *" # /api/cron/sync
+    - cron: "30 3 * * *" # /api/cron/audit
+  workflow_dispatch:
+    inputs:
+      path:
+        description: Which cron route to call
+        type: choice
+        options:
+          - /api/cron/sync
+          - /api/cron/audit
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-crons-${{ github.event.schedule || inputs.path }}
+  cancel-in-progress: false
+
+jobs:
+  call:
+    if: github.event_name == 'workflow_dispatch' || vars.APP_CRONS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Call the cron route
+        env:
+          BASE_URL: ${{ vars.APP_CRONS_BASE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT_PATH: ${{ inputs.path }}
+        run: |
+          case "$SCHEDULE" in
+            "0 3 * * *") CRON_PATH=/api/cron/sync ;;
+            "30 3 * * *") CRON_PATH=/api/cron/audit ;;
+            *) CRON_PATH="$INPUT_PATH" ;;
+          esac
+          if [ -z "$BASE_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::notice::APP_CRONS_BASE_URL or CRON_SECRET is not set; nothing called."
+            exit 0
+          fi
+          case "$BASE_URL" in
+            https://*) ;;
+            *) echo "::error::APP_CRONS_BASE_URL must be https"; exit 1 ;;
+          esac
+          status=$(curl -sS -o body.json -w '%{http_code}' -m 300 \
+            -H "Authorization: Bearer $CRON_SECRET" "${BASE_URL%/}$CRON_PATH")
+          echo "HTTP $status for $CRON_PATH"
+          head -c 2000 body.json; echo
+          case "$status" in
+            2??) ;;
+            *) echo "::error::$CRON_PATH failed with HTTP $status"; exit 1 ;;
+          esac
