@@ -8,27 +8,28 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  # The suite's shared Next.js CI (plan step 14): typecheck, lint, Vitest, the Claude plugin bundle
+  # check, build, then Playwright on Chromium. Traces upload when it fails.
   verify:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm lint
-      - run: pnpm test
-      - name: Claude plugin bundle is up to date
-        run: node scripts/build-plugin.mjs --check
-      - run: pnpm build
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm e2e
-      - if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-traces
-          path: test-results/
+    uses: axxess-triaxis/axxess-workflows/.github/workflows/next-ci.yml@v1.0.0
+    with:
+      node-version: "22"
+      extra-command: node scripts/build-plugin.mjs --check
+
+  # RepoWatch on this repo, report-only (plan step 14). The summary is in the job summary and the
+  # full report in the run artifact; a fail-on gate comes later. No token: this repo is public, so
+  # its report is too, and a token that reads Dependabot alerts would publish them.
+  repowatch:
+    uses: axxess-triaxis/axxess-workflows/.github/workflows/repowatch.yml@v1.0.0
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+      checks: read
+    with:
+      repos: ${{ github.event.repository.name }}
