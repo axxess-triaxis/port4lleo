@@ -6,18 +6,26 @@
 //                                             or comes from another tag (CI runs this)
 //
 // Vendored rather than a git dependency: next.config.ts imports the env guard, and Node will not
-// strip types from .ts files under node_modules. To move to a newer kit, change KIT and run the
-// script without --check.
+// strip types from .ts files under node_modules. To move to a newer kit, change KIT (tag, commit
+// and each file's sha256 at that commit) and run the script without --check.
+//
+// The sha256 of each upstream file is pinned here, not only in the vendored file's header, so a
+// hand edit cannot pass --check by rewriting the header too, and the fetch refuses a file that
+// does not match the pin.
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const KIT = {
   repo: "axxess-triaxis/axxess-suite",
-  tag: "v0.6.0",
-  commit: "1eeed68ca7bf39d026d4fea2af04a196a275142f",
+  tag: "v0.6.1",
+  commit: "54cb5603c83a2dddd5008fc0a33cb093fad5f61f",
+  sha256: {
+    "envGuard.ts": "a8aa4127d1ea57f459fae30ab069c5d06f5176fbfb0edaa82ca31063ba438cd2",
+    "models.ts": "cdc9952df07df7f1e80c7218f5bf9d0927bf35eb6b1e42ff80852b5c48341397",
+  },
 };
-const FILES = ["envGuard.ts", "models.ts"];
+const FILES = Object.keys(KIT.sha256);
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const outDir = `${root}src/lib/suite-kit/`;
@@ -48,9 +56,8 @@ if (process.argv.includes("--check")) {
       continue;
     }
     const { head, body } = split(text);
-    const recorded = /Upstream sha256: ([0-9a-f]{64})/.exec(head)?.[1];
-    if (!recorded || head !== header(file, recorded)) problems.push(`${file}: header is not for ${KIT.tag}`);
-    else if (sha256(body) !== recorded) problems.push(`${file}: edited by hand (sha256 differs from upstream)`);
+    if (head !== header(file, KIT.sha256[file])) problems.push(`${file}: header is not for ${KIT.tag}`);
+    else if (sha256(body) !== KIT.sha256[file]) problems.push(`${file}: edited by hand (sha256 differs from the pin)`);
   }
   if (problems.length > 0) {
     console.error(`suite-kit is out of date:\n- ${problems.join("\n- ")}\nRun: node scripts/sync-suite-kit.mjs`);
@@ -64,6 +71,7 @@ if (process.argv.includes("--check")) {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
     const body = (await response.text()).replace(/\r\n/g, "\n");
+    if (sha256(body) !== KIT.sha256[file]) throw new Error(`${url}: sha256 ${sha256(body)} does not match the pin`);
     writeFileSync(outDir + file, header(file, sha256(body)) + body);
     console.log(`wrote src/lib/suite-kit/${file}`);
   }
