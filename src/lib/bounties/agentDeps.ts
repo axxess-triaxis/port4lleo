@@ -2,16 +2,21 @@ import "server-only";
 import { PayPalAgentToolkit } from "@paypal/agent-toolkit/openai";
 import OpenAI from "openai";
 import { requirePayPal } from "@/lib/paypal/config";
+import { GROQ_BASE_URL, GROQ_DEFAULT_MODEL_ID } from "@/lib/suite-kit/models";
 import type { PayPalToolkitLike } from "./agent";
 
 /**
  * Real dependencies for the verification agent: Groq's free tier through its
  * OpenAI-compatible API (founder decision: free models) and the PayPal Agent Toolkit
  * limited to one read-only action, orders.get.
+ *
+ * The Groq endpoint and default model come from the AXXESS Suite kit (src/lib/suite-kit/, plan
+ * step 18), so every suite product starts from the same Groq defaults. BOUNTY_AGENT_MODEL still
+ * overrides the model.
  */
 
-export const GROQ_BASE_URL = "https://api.groq.com/openai/v1";
-export const DEFAULT_AGENT_MODEL = "openai/gpt-oss-120b";
+export { GROQ_BASE_URL };
+export const DEFAULT_AGENT_MODEL = GROQ_DEFAULT_MODEL_ID;
 
 export function agentDeps(env: Record<string, string | undefined> = process.env) {
   const apiKey = env.GROQ_API_KEY?.trim();

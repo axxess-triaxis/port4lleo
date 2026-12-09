@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { findPublicSecrets } from "./src/lib/env-guard";
+import { findPublicSecrets } from "./src/lib/suite-kit/envGuard";
 
 const leaks = findPublicSecrets(process.env);
 if (leaks.length > 0) {

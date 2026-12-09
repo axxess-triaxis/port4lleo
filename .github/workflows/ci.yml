@@ -14,12 +14,13 @@ concurrency:
 
 jobs:
   # The suite's shared Next.js CI (plan step 14): typecheck, lint, Vitest, the Claude plugin bundle
-  # check, build, then Playwright on Chromium. Traces upload when it fails.
+  # check and the vendored suite-kit check (step 18), build, then Playwright on Chromium. Traces
+  # upload when it fails.
   verify:
     uses: axxess-triaxis/axxess-workflows/.github/workflows/next-ci.yml@v1.0.0
     with:
       node-version: "22"
-      extra-command: node scripts/build-plugin.mjs --check
+      extra-command: node scripts/build-plugin.mjs --check && node scripts/sync-suite-kit.mjs --check
 
   # RepoWatch on this repo, report-only (plan step 14). The summary is in the job summary and the
   # full report in the run artifact; a fail-on gate comes later. No token: this repo is public, so
