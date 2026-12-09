@@ -1,0 +1,35 @@
+name: live-groq
+
+# Real call to Groq's API (tests/live/groq.live.test.ts) with the GROQ_KEY secret.
+# Model listing only, no tokens spent. Runs on change, weekly (Monday 03:50 UTC) and by hand.
+on:
+  pull_request:
+    paths:
+      - "src/lib/bounties/agentDeps.ts"
+      - "tests/live/**"
+      - ".github/workflows/live-groq.yml"
+  schedule:
+    - cron: "50 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Live Groq test
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_KEY }}
+        run: pnpm exec vitest run tests/live/groq.live.test.ts
