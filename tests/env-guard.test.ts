@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findPublicSecrets } from "@/lib/env-guard";
+import { findPublicSecrets } from "@/lib/suite-kit/envGuard";
 
 // Built at runtime so no secret-shaped literal sits in the repo for scanners to flag.
 const fake = (prefix: string) => prefix + "x".repeat(36);
