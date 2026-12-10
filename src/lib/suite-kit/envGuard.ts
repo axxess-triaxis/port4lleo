@@ -1,5 +1,5 @@
-// Vendored from axxess-triaxis/axxess-suite ts/src/envGuard.ts at v0.6.2 (c3987209e37ba0fa46f65420cfe45dfa4e333889).
-// Upstream sha256: 78bab0d4fc8b789cd058f90b8187e01bb132200679309abbb82076279736e908
+// Vendored from axxess-triaxis/axxess-suite ts/src/envGuard.ts at v0.6.3 (2cf93914a46683af31ba19d2cf5e633f59adee63).
+// Upstream sha256: 06ab9f55a31c45c4eb049cc9e4006ca354985f552fd313c19cf1b11ab9686cc2
 // Do not edit: change the kit, then run `node scripts/sync-suite-kit.mjs`.
 /**
  * Anything named NEXT_PUBLIC_* is inlined into the browser bundle. Refuse to build when one of
@@ -37,25 +37,40 @@ function matches(re: RegExp): (value: string) => boolean {
   return (value) => re.test(value);
 }
 
-// header.payload.signature, each base64url; the header of any JWT starts with `eyJ` (`{"`).
-const JWT = /(?<![\w-])eyJ[\w-]*\.([\w-]+)\.[\w-]*/g;
+// A JWT is header.payload.signature, each base64url, and its header encodes `{"`, so it contains
+// `eyJ`. Runs of base64url characters and dots are split on the dots, and every segment that
+// follows an `eyJ` segment and is itself followed by a dot is decoded as a payload. That finds a
+// JWT joined to anything (`KEY_eyJ...`) and one that overlaps a decoy (`eyJ.x.<real JWT>`), and
+// stays linear in the value's length (a regex that retried from every `eyJ` did not). The
+// decoded `role` decides, so stray text containing `eyJ` cannot raise a false finding.
+const TOKEN_RUN = /[\w.-]+/g;
 
 /** True when any JWT in the value carries `"role": "service_role"` in its payload. */
 function hasServiceRoleJwt(value: string): boolean {
-  for (const m of value.matchAll(JWT)) {
-    const payload = decodeJwtPayload(m[1] ?? "");
-    if (payload && payload.role === "service_role") return true;
+  for (const [run] of value.matchAll(TOKEN_RUN)) {
+    const parts = run.split(".");
+    for (let i = 0; i + 2 < parts.length; i++) {
+      const payloadSegment = parts[i + 1] ?? "";
+      if (!payloadSegment || !(parts[i] ?? "").includes("eyJ")) continue;
+      if (decodeJwtPayload(payloadSegment)?.role === "service_role") return true;
+    }
   }
   return false;
 }
 
+const UTF8 = new TextDecoder("utf-8", { fatal: true });
+
 /** The decoded payload object, or null for anything that is not base64url-encoded JSON. */
 function decodeJwtPayload(segment: string): Record<string, unknown> | null {
+  if (segment.length % 4 === 1) return null; // never valid base64
   try {
     const b64 = segment.replace(/-/g, "+").replace(/_/g, "/");
     const binary = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
+    // Cheap pre-check so long junk values are not parsed segment by segment: a payload with a
+    // role key contains `role`, or a JSON \u escape that could spell it.
+    if (!binary.includes("role") && !binary.includes("\\u")) return null;
     const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
-    const parsed: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    const parsed: unknown = JSON.parse(UTF8.decode(bytes));
     return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)
       ? (parsed as Record<string, unknown>)
       : null;

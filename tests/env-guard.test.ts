@@ -38,10 +38,14 @@ describe("findPublicSecrets", () => {
     expect(
       findPublicSecrets({
         NEXT_PUBLIC_A: jwt({ role: "service_role", iss: "supabase" }),
+        NEXT_PUBLIC_B: `KEY_${jwt({ role: "service_role" })}`,
         NEXT_PUBLIC_SUPABASE_ANON_KEY: jwt({ role: "anon", iss: "supabase" }),
         NEXT_PUBLIC_BAD: `${b64url('{"alg":"HS256"}')}.!!!.sig`,
       }),
-    ).toEqual(["NEXT_PUBLIC_A looks like a Supabase service_role JWT"]);
+    ).toEqual([
+      "NEXT_PUBLIC_A looks like a Supabase service_role JWT",
+      "NEXT_PUBLIC_B looks like a Supabase service_role JWT",
+    ]);
   });
 
   it("allows real public keys and ignores server-only vars", () => {
