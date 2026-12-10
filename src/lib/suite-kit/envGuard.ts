@@ -1,5 +1,5 @@
-// Vendored from axxess-triaxis/axxess-suite ts/src/envGuard.ts at v0.6.1 (54cb5603c83a2dddd5008fc0a33cb093fad5f61f).
-// Upstream sha256: a8aa4127d1ea57f459fae30ab069c5d06f5176fbfb0edaa82ca31063ba438cd2
+// Vendored from axxess-triaxis/axxess-suite ts/src/envGuard.ts at v0.6.2 (c3987209e37ba0fa46f65420cfe45dfa4e333889).
+// Upstream sha256: 78bab0d4fc8b789cd058f90b8187e01bb132200679309abbb82076279736e908
 // Do not edit: change the kit, then run `node scripts/sync-suite-kit.mjs`.
 /**
  * Anything named NEXT_PUBLIC_* is inlined into the browser bundle. Refuse to build when one of
@@ -14,10 +14,13 @@
  * Messages name the variable and the kind of secret, never the value.
  *
  * Token prefixes match anywhere in the value, not only at its start, so a value pasted with a
- * prefix (`Bearer ghp_...`, `token=sbp_...`) is still caught. The prefix must start a word (`\b`), so
- * it never matches inside a longer identifier such as `release_ghp_...`.
+ * prefix (`Bearer ghp_...`, `token=sbp_...`, `KEY_ghp_...`) is still caught. The prefix may follow
+ * anything but a letter or digit, so an underscore-joined paste counts too. That fails closed: a
+ * public value such as `release_ghp_<36+ letters or digits>` is refused as well, but the build
+ * error names the variable and the fix is a rename, while a missed token ships to every browser.
+ * The minimum body lengths keep ordinary words (`github_patterns`) from matching.
  */
-const TOKEN = (prefix: string, body: string) => new RegExp(String.raw`\b` + prefix + body);
+const TOKEN = (prefix: string, body: string) => new RegExp(String.raw`(?<![A-Za-z0-9])` + prefix + body);
 
 const SECRET_SHAPES: [(value: string) => boolean, string][] = [
   [matches(TOKEN("sbp_", "[A-Za-z0-9]{20,}")), "a Supabase personal access token"],

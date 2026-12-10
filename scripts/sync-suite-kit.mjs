@@ -18,10 +18,10 @@ import { fileURLToPath } from "node:url";
 
 const KIT = {
   repo: "axxess-triaxis/axxess-suite",
-  tag: "v0.6.1",
-  commit: "54cb5603c83a2dddd5008fc0a33cb093fad5f61f",
+  tag: "v0.6.2",
+  commit: "c3987209e37ba0fa46f65420cfe45dfa4e333889",
   sha256: {
-    "envGuard.ts": "a8aa4127d1ea57f459fae30ab069c5d06f5176fbfb0edaa82ca31063ba438cd2",
+    "envGuard.ts": "78bab0d4fc8b789cd058f90b8187e01bb132200679309abbb82076279736e908",
     "models.ts": "cdc9952df07df7f1e80c7218f5bf9d0927bf35eb6b1e42ff80852b5c48341397",
   },
 };
