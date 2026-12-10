@@ -17,13 +17,18 @@ describe("findPublicSecrets", () => {
     expect(problems.join()).not.toContain("xxxx"); // never echoes the value
   });
 
-  it("flags tokens pasted with a prefix such as Bearer or token=", () => {
+  it("flags tokens pasted with a prefix such as Bearer, token= or KEY_", () => {
     expect(
       findPublicSecrets({
         NEXT_PUBLIC_A: `Bearer ${fake("ghp_")}`,
         NEXT_PUBLIC_B: `token=${fake("sbp_")}`,
+        NEXT_PUBLIC_C: `KEY_${fake("ghp_")}`,
       }),
-    ).toEqual(["NEXT_PUBLIC_A looks like a GitHub token", "NEXT_PUBLIC_B looks like a Supabase personal access token"]);
+    ).toEqual([
+      "NEXT_PUBLIC_A looks like a GitHub token",
+      "NEXT_PUBLIC_B looks like a Supabase personal access token",
+      "NEXT_PUBLIC_C looks like a GitHub token",
+    ]);
   });
 
   it("decodes a JWT payload, so a service_role key is caught whatever its field order", () => {
