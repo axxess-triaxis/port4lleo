@@ -197,4 +197,15 @@ USD 0.50 a month, and Amazon Bedrock tokens are billed per use.
 MIT
 
 <!-- readme-activity:start (generated; edits here are overwritten) -->
+## Recent changes
+
+<sub>Generated 2026-12-13 from this repository's history, last 14 days. Documentation, dependency and housekeeping changes are left out.</sub>
+
+| Date | Change |
+|---|---|
+| 2026-12-09 | [Env guard and Groq defaults from the suite kit (step 18)](https://github.com/axxess-triaxis/port4lleo/pull/25) |
+| 2026-12-09 | [Add live test of the Groq API](https://github.com/axxess-triaxis/port4lleo/pull/24) |
+| 2026-12-07 | [Add CodeQL analysis workflow](https://github.com/axxess-triaxis/port4lleo/pull/21) |
+| 2026-12-07 | [Weekly README refresh](https://github.com/axxess-triaxis/port4lleo/pull/20) |
+| 2026-12-06 | [feat(render): staging Blueprint, cron workflow (off), env var names (Suite R11)](https://github.com/axxess-triaxis/port4lleo/pull/22) |
 <!-- readme-activity:end -->
