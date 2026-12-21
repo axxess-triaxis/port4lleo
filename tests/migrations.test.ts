@@ -97,7 +97,7 @@ describe("migrations: privileges + RLS", () => {
     });
 
     it("rejects out-of-range amounts and a funded status without a PayPal capture", async () => {
-      expect((await as("service_role", null, insert("", "").replace("25,", "0.5,").replace("alert_number, alert_url", "alert_number, alert_url").replace("'acme/web', 3", "'acme/web', 4"))).error).toMatch(/check constraint/);
+      expect((await as("service_role", null, insert("", "").replace("25,", "0.5,").replace("'acme/web', 3", "'acme/web', 4"))).error).toMatch(/check constraint/);
       expect((await as("service_role", null, insert(", 'funded'", ", status").replace("'acme/web', 3", "'acme/web', 5"))).error).toMatch(/funded_has_capture/);
     });
 
